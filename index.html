@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fermah Data Puzzle</title>
+
+<style>
+:root{
+  --glacier:#E6F4F7;
+  --fermah:#0E5E6F;
+  --good:#2ecc71;
+  --bad:#e74c3c;
+}
+
+body{
+  margin:0;
+  background:var(--glacier);
+  font-family:system-ui,Arial,sans-serif;
+  display:flex;
+  justify-content:center;
+}
+
+.app{
+  width:100%;
+  max-width:420px;
+  background:#fff;
+  margin:16px;
+  padding:18px;
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.1);
+}
+
+h1{margin:5px 0;color:var(--fermah);text-align:center}
+p{font-size:14px;color:#555;text-align:center}
+
+.stats{
+  display:flex;
+  justify-content:space-between;
+  font-size:14px;
+  margin:10px 0;
+}
+
+.blocks{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin:15px 0;
+}
+
+.block{
+  padding:20px 0;
+  border:2px solid var(--fermah);
+  border-radius:12px;
+  font-weight:600;
+  color:var(--fermah);
+  text-align:center;
+  cursor:pointer;
+}
+
+.correct{background:var(--good);color:#fff;border-color:var(--good)}
+.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+
+#status{
+  text-align:center;
+  font-weight:600;
+  margin:8px 0;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:var(--fermah);
+  color:#fff;
+  font-size:15px;
+  margin-top:10px;
+  cursor:pointer;
+}
+
+.leaderboard{
+  margin-top:15px;
+  font-size:13px;
+}
+
+footer{
+  margin-top:14px;
+  font-size:12px;
+  text-align:center;
+  color:#444;
+}
+footer a{color:var(--fermah);text-decoration:none}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<h1>Fermah Data Puzzle</h1>
+<p>Verify the correct data block</p>
+
+<div class="stats">
+  <div>Score: <span id="score">0</span></div>
+  <div>Attempts: <span id="tries">0</span></div>
+</div>
+
+<div class="blocks" id="blocks"></div>
+<div id="status"></div>
+
+<button onclick="newRound()">New Round</button>
+
+<div class="leaderboard">
+<b>Leaderboard</b>
+<ol id="board"></ol>
+</div>
+
+<footer>
+Built by <b>Mobin</b> ·
+<a href="https://x.com/CryptoMobin11" target="_blank">X Account<https://x.com/CryptoMobin11>
+</footer>
+
+</div>
+
+<script>
+let correctIndex;
+let score = 0;
+let tries = 0;
+
+const blocksEl = document.getElementById("blocks");
+const statusEl = document.getElementById("status");
+
+function loadBoard(){
+  const data = JSON.parse(localStorage.getItem("fermahBoard") || "[]");
+  const board = document.getElementById("board");
+  board.innerHTML="";
+  data.slice(0,5).forEach(e=>{
+    const li=document.createElement("li");
+    li.textContent = e.name+" – "+e.score;
+    board.appendChild(li);
+  });
+}
+
+function saveScore(){
+  let board = JSON.parse(localStorage.getItem("fermahBoard") || "[]");
+  board.push({name:"Player",score});
+  board.sort((a,b)=>b.score-a.score);
+  localStorage.setItem("fermahBoard",JSON.stringify(board));
+  loadBoard();
+}
+
+async function verifyWithFermah(hash){
+  // REAL integration point
+  // return fetch("https://api.fermah.xyz/verify",{...})
+  await new Promise(r=>setTimeout(r,400));
+  return true; // demo success
+}
+
+function initGame(){
+  blocksEl.innerHTML="";
+  correctIndex = Math.floor(Math.random()*9);
+
+  for(let i=0;i<9;i++){
+    const div=document.createElement("div");
+    div.className="block";
+    div.textContent="Block "+(i+1);
+
+    div.onclick=async()=>{
+      tries++;
+      document.getElementById("tries").textContent=tries;
+
+      if(i===correctIndex){
+        const verified = await verifyWithFermah("hash_"+i);
+        if(verified){
+          div.classList.add("correct");
+          statusEl.textContent="✔ Data Verified (Fermah)";
+          score++;
+          document.getElementById("score").textContent=score;
+          saveScore();
+
+          if(score>=5){
+            statusEl.textContent="🏆 NFT Badge Unlocked (Verifier)";
+            // mintNFT(wallet)
+          }
+        }
+      }else{
+        div.classList.add("wrong");
+        statusEl.textContent="✖ Data Corrupted";
+      }
+    };
+    blocksEl.appendChild(div);
+  }
+}
+
+function newRound(){
+  statusEl.textContent="";
+  initGame();
+}
+
+loadBoard();
+initGame();
+</script>
+
+</body>
+</html>
